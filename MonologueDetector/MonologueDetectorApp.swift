@@ -1,17 +1,37 @@
-//
-//  MonologueDetectorApp.swift
-//  MonologueDetector
-//
-//  Created by Franck Verrot on 3/3/26.
-//
-
 import SwiftUI
 
 @main
 struct MonologueDetectorApp: App {
+    @State private var appState = AppState()
+
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        MenuBarExtra {
+            StatusBarView(appState: appState)
+        } label: {
+            menuBarImage
+                .onChange(of: appState.menuBarPhase) {
+                    appState.updateBlinkTimer()
+                }
         }
+        .menuBarExtraStyle(.window)
+    }
+
+    private var menuBarImage: some View {
+        let phase = appState.menuBarPhase
+        let effectiveColor: NSColor = if phase == .critical && !appState.blinkOn {
+            .systemRed.withAlphaComponent(0.3)
+        } else {
+            phase.color
+        }
+
+        let symbol = NSImage(
+            systemSymbolName: phase.symbolName,
+            accessibilityDescription: "Monologue Detector"
+        )!
+        let config = NSImage.SymbolConfiguration(paletteColors: [effectiveColor])
+        let colored = symbol.withSymbolConfiguration(config)!
+        colored.isTemplate = false
+
+        return Image(nsImage: colored)
     }
 }
