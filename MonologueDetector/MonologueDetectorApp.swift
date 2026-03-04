@@ -11,6 +11,10 @@ struct MonologueDetectorApp: App {
             menuBarImage
                 .onChange(of: appState.menuBarPhase) {
                     appState.updateBlinkTimer()
+                    appState.updateOverlay()
+                }
+                .onChange(of: appState.monologueTracker.currentMonologueDuration) {
+                    appState.updateOverlay()
                 }
         }
         .menuBarExtraStyle(.window)

@@ -44,17 +44,26 @@ final class AppState {
     let audioCaptureManager = AudioCaptureManager()
     let vadProcessor = VADProcessor()
     let monologueTracker = MonologueTracker()
+    let overlayController = OverlayWindowController()
 
     private(set) var isMonitoring = false
     private(set) var errorMessage: String?
+
+    var overlayEnabled: Bool {
+        get { !defaults.bool(forKey: "overlayDisabled") }
+        set {
+            defaults.set(!newValue, forKey: "overlayDisabled")
+            if !newValue { overlayController.intensity = nil }
+        }
+    }
 
     private let defaults = UserDefaults.standard
 
     init() {
         let threshold = defaults.double(forKey: "monologueThreshold")
-        monologueTracker.threshold = threshold > 0 ? threshold : 30
+        monologueTracker.threshold = threshold > 0 ? threshold : 15
         let grace = defaults.double(forKey: "gracePeriod")
-        monologueTracker.gracePeriod = grace > 0 ? grace : 5
+        monologueTracker.gracePeriod = grace > 0 ? grace : 3
 
         audioCaptureManager.onAudioChunk = { [weak self] chunk in
             guard let self else { return }
@@ -97,11 +106,28 @@ final class AppState {
         monologueTracker.reset()
         vadProcessor.reset()
         isMonitoring = false
+        overlayController.intensity = nil
     }
 
     func persistSettings() {
         defaults.set(monologueTracker.threshold, forKey: "monologueThreshold")
         defaults.set(monologueTracker.gracePeriod, forKey: "gracePeriod")
+    }
+
+    // MARK: - Overlay
+
+    var overlayIntensity: Double? {
+        guard overlayEnabled else { return nil }
+        let progress = monologueTracker.threshold > 0
+            ? monologueTracker.currentMonologueDuration / monologueTracker.threshold
+            : 0
+        // Overlay starts at 50% of threshold, reaches full intensity at 100%
+        guard progress >= 0.5 else { return nil }
+        return min(1.0, (progress - 0.5) / 0.5)
+    }
+
+    func updateOverlay() {
+        overlayController.intensity = overlayIntensity
     }
 
     // MARK: - Menu Bar Phase

@@ -68,6 +68,10 @@ struct StatusBarView: View {
                 gracePeriod: Binding(
                     get: { appState.monologueTracker.gracePeriod },
                     set: { appState.monologueTracker.gracePeriod = $0 }
+                ),
+                overlayEnabled: Binding(
+                    get: { appState.overlayEnabled },
+                    set: { appState.overlayEnabled = $0 }
                 )
             )
 
