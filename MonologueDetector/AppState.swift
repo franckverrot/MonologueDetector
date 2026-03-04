@@ -37,6 +37,18 @@ enum MenuBarPhase {
         default: return "mic.fill"
         }
     }
+
+    static func from(isMonitoring: Bool, isSpeaking: Bool, progress: Double) -> MenuBarPhase {
+        guard isMonitoring else { return .inactive }
+        guard isSpeaking else { return .idle }
+        switch progress {
+        case ..<0.5: return .speaking
+        case 0.5..<0.8: return .approaching
+        case 0.8..<1.0: return .warning
+        case 1.0..<2.0: return .monologuing
+        default: return .critical
+        }
+    }
 }
 
 @Observable
@@ -61,16 +73,19 @@ final class AppState {
 
     init() {
         let threshold = defaults.double(forKey: "monologueThreshold")
-        monologueTracker.threshold = threshold > 0 ? threshold : 15
+        monologueTracker.threshold = threshold > 0 ? threshold : MonologueTracker.defaultThreshold
         let grace = defaults.double(forKey: "gracePeriod")
-        monologueTracker.gracePeriod = grace > 0 ? grace : 3
+        monologueTracker.gracePeriod = grace > 0 ? grace : MonologueTracker.defaultGracePeriod
 
         audioCaptureManager.onAudioChunk = { [weak self] chunk in
             guard let self else { return }
             Task {
                 await self.vadProcessor.processAudioChunk(chunk)
                 await MainActor.run {
-                    self.monologueTracker.update(isSpeaking: self.vadProcessor.isSpeaking)
+                    self.monologueTracker.update(
+                        isSpeaking: self.vadProcessor.isSpeaking,
+                        speakerCount: self.vadProcessor.activeSpeakerCount
+                    )
                 }
             }
         }
@@ -116,14 +131,17 @@ final class AppState {
 
     // MARK: - Overlay
 
+    static func computeOverlayIntensity(enabled: Bool, progress: Double) -> Double? {
+        guard enabled else { return nil }
+        guard progress >= 0.5 else { return nil }
+        return min(1.0, (progress - 0.5) / 0.5)
+    }
+
     var overlayIntensity: Double? {
-        guard overlayEnabled else { return nil }
         let progress = monologueTracker.threshold > 0
             ? monologueTracker.currentMonologueDuration / monologueTracker.threshold
             : 0
-        // Overlay starts at 50% of threshold, reaches full intensity at 100%
-        guard progress >= 0.5 else { return nil }
-        return min(1.0, (progress - 0.5) / 0.5)
+        return Self.computeOverlayIntensity(enabled: overlayEnabled, progress: progress)
     }
 
     func updateOverlay() {
@@ -136,20 +154,14 @@ final class AppState {
     private var blinkTimer: Timer?
 
     var menuBarPhase: MenuBarPhase {
-        guard isMonitoring else { return .inactive }
-        guard vadProcessor.isSpeaking || monologueTracker.currentMonologueDuration > 0 else { return .idle }
-
         let progress = monologueTracker.threshold > 0
             ? monologueTracker.currentMonologueDuration / monologueTracker.threshold
             : 0
-
-        switch progress {
-        case ..<0.5: return .speaking
-        case 0.5..<0.8: return .approaching
-        case 0.8..<1.0: return .warning
-        case 1.0..<2.0: return .monologuing
-        default: return .critical
-        }
+        return MenuBarPhase.from(
+            isMonitoring: isMonitoring,
+            isSpeaking: vadProcessor.isSpeaking || monologueTracker.currentMonologueDuration > 0,
+            progress: progress
+        )
     }
 
     func updateBlinkTimer() {

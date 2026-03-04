@@ -3,8 +3,11 @@ import Observation
 
 @Observable
 final class MonologueTracker {
-    var threshold: TimeInterval = 30
-    var gracePeriod: TimeInterval = 5
+    static let defaultThreshold: TimeInterval = 15
+    static let defaultGracePeriod: TimeInterval = 3
+
+    var threshold: TimeInterval = MonologueTracker.defaultThreshold
+    var gracePeriod: TimeInterval = MonologueTracker.defaultGracePeriod
 
     private(set) var currentMonologueDuration: TimeInterval = 0
     private(set) var isMonologuing: Bool = false
@@ -14,8 +17,8 @@ final class MonologueTracker {
     private var graceTimer: Timer?
     private var displayTimer: Timer?
 
-    func update(isSpeaking: Bool) {
-        if isSpeaking {
+    func update(isSpeaking: Bool, speakerCount: Int = 1) {
+        if isSpeaking && speakerCount <= 1 {
             handleSpeechStart()
         } else {
             handleSpeechEnd()

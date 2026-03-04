@@ -6,6 +6,7 @@ import MLXAudioVAD
 @Observable
 final class VADProcessor: @unchecked Sendable {
     private(set) var isSpeaking = false
+    private(set) var activeSpeakerCount: Int = 0
     private(set) var isModelLoaded = false
     private(set) var isLoading = false
     private(set) var loadError: String?
@@ -57,8 +58,10 @@ final class VADProcessor: @unchecked Sendable {
             streamingState = newState
 
             let speaking = !result.segments.isEmpty
+            let speakerCount = Set(result.segments.map { $0.speaker }).count
             await MainActor.run {
                 self.isSpeaking = speaking
+                self.activeSpeakerCount = speakerCount
             }
         } catch {
             // Silently continue — transient inference errors shouldn't crash the app
@@ -71,5 +74,6 @@ final class VADProcessor: @unchecked Sendable {
             streamingState = model.initStreamingState()
         }
         isSpeaking = false
+        activeSpeakerCount = 0
     }
 }
