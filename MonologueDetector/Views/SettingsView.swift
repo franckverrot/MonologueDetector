@@ -23,6 +23,7 @@ struct SettingsView: View {
             }
 
             Toggle("Show screen overlay", isOn: $overlayEnabled)
+                .toggleStyle(.switch)
                 .font(.caption)
         }
     }

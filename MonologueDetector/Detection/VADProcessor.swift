@@ -2,6 +2,7 @@ import Foundation
 import Observation
 @preconcurrency import MLX
 import MLXAudioVAD
+import HuggingFace
 
 @Observable
 final class VADProcessor: @unchecked Sendable {
@@ -10,6 +11,7 @@ final class VADProcessor: @unchecked Sendable {
     private(set) var isModelLoaded = false
     private(set) var isLoading = false
     private(set) var loadError: String?
+    private(set) var downloadProgress: Double?
 
     private var model: SortformerModel?
     private var streamingState: StreamingState?
@@ -26,6 +28,7 @@ final class VADProcessor: @unchecked Sendable {
         loadError = nil
 
         do {
+            try await downloadModelIfNeeded()
             let loaded = try await SortformerModel.fromPretrained(Self.modelID)
             model = loaded
             streamingState = loaded.initStreamingState()
@@ -35,6 +38,33 @@ final class VADProcessor: @unchecked Sendable {
         }
 
         isLoading = false
+    }
+
+    private func downloadModelIfNeeded() async throws {
+        let client = HubClient()
+        let repoID: Repo.ID = "\(Self.modelID)"
+
+        // Check if already cached by attempting local-only resolution
+        if let _ = try? await client.downloadSnapshot(
+            of: repoID,
+            matching: ["*.safetensors", "*.json", "*.txt"],
+            localFilesOnly: true
+        ) {
+            return
+        }
+
+        // Download with progress
+        await MainActor.run { self.downloadProgress = 0.0 }
+
+        _ = try await client.downloadSnapshot(
+            of: repoID,
+            matching: ["*.safetensors", "*.json", "*.txt"],
+            progressHandler: { @MainActor progress in
+                self.downloadProgress = progress.fractionCompleted
+            }
+        )
+
+        await MainActor.run { self.downloadProgress = nil }
     }
 
     func processAudioChunk(_ samples: [Float]) async {

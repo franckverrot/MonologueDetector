@@ -26,12 +26,22 @@ struct StatusBarView: View {
             }
 
             if appState.vadProcessor.isLoading {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Loading model...")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                if let progress = appState.vadProcessor.downloadProgress {
+                    VStack(spacing: 4) {
+                        ProgressView(value: progress)
+                            .progressViewStyle(.linear)
+                        Text("Downloading model… \(Int(progress * 100))%")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Loading model…")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		7280E1042F5800400092FB8E /* MLXAudioVAD in Frameworks */ = {isa = PBXBuildFile; productRef = AA00E0C22F56D1620092FB8E /* MLXAudioVAD */; };
+		7280E1052F5800410092FB8E /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 7280E1062F5800410092FB8E /* HuggingFace */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,6 +45,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7280E1042F5800400092FB8E /* MLXAudioVAD in Frameworks */,
+				7280E1052F5800410092FB8E /* HuggingFace in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -96,6 +98,7 @@
 			name = MonologueDetector;
 			packageProductDependencies = (
 				AA00E0C22F56D1620092FB8E /* MLXAudioVAD */,
+				7280E1062F5800410092FB8E /* HuggingFace */,
 			);
 			productName = MonologueDetector;
 			productReference = 7280E0962F56D1610092FB8E /* MonologueDetector.app */;
@@ -489,6 +492,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA00E0C12F56D1620092FB8E /* XCRemoteSwiftPackageReference "mlx-audio-swift" */;
 			productName = MLXAudioVAD;
+		};
+		7280E1062F5800410092FB8E /* HuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HuggingFace;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
