@@ -1,0 +1,5 @@
+xcuserdata/
+.claude/
+DerivedData/
+.build/
+*.xcscmblueprint
